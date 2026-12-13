@@ -6,6 +6,8 @@ pre-1.0, any `0.x` release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-13
+
 ### Added
 
 - `TrackEntry::restore_track_time` resumes event and queue timing from a saved track.
