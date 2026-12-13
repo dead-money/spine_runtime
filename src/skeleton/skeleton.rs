@@ -543,6 +543,18 @@ impl Skeleton {
             }
         }
         self.update_cache();
+        // A slider can leave an owned reference in its applied pose. Compaction
+        // also visits that pose if changing skins just disabled the slider.
+        for slot in &mut self.slots {
+            if slot.posed.is_constrained()
+                || matches!(
+                    slot.posed.constrained.attachment,
+                    Some(AttachmentRef::Owned(_))
+                )
+            {
+                slot.posed.reset_constrained();
+            }
+        }
     }
 
     fn show_new_skin_attachment(&mut self, slot: usize, att: AttachmentRef) {

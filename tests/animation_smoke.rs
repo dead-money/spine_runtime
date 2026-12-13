@@ -164,7 +164,8 @@ fn saved_track_queue_restores_playback() {
     let mut state = AnimationState::new(Arc::clone(&state_data));
     let walk = state.set_animation_by_name(0, "walk", true).unwrap();
     state.entry_mut(walk).unwrap().time_scale = 1.5;
-    state.add_animation_by_name(0, "run", true, 1.2).unwrap();
+    // Save just as the queue becomes due on the next update.
+    state.add_animation_by_name(0, "run", true, 0.6).unwrap();
     state.add_empty_animation(0, 0.3, 0.8);
     let mut events = Vec::new();
     let step = |state: &mut AnimationState, skeleton: &mut Skeleton, events: &mut Vec<_>| {
@@ -206,9 +207,7 @@ fn saved_track_queue_restores_playback() {
         };
         let e = restored.entry_mut(id).unwrap();
         if i == 0 {
-            e.track_time = s.track_time;
-            let time = e.animation_time();
-            e.set_animation_last(time);
+            e.restore_track_time(s.track_time);
         }
         e.time_scale = s.time_scale;
         e.mix_duration = s.mix_duration;
