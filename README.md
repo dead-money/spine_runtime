@@ -6,7 +6,7 @@
 
 An unofficial Rust port of the [Spine](https://esotericsoftware.com/) 4.3 runtime. You load skeletons exported from the Spine editor, play and blend their animations, and get back triangles your own renderer can draw.
 
-The crate doesn't draw anything itself, so it works with any engine. It's built for Dead Money's own game projects and was mostly written by AI agents under human direction, as a close translation of Esoteric Software's official C++ runtime. For Bevy, see [`spine_bevy`](https://github.com/dead-money/spine_bevy).
+The runtime works with any renderer. For Bevy, see [`spine_bevy`](https://github.com/dead-money/spine_bevy).
 
 ## You need a Spine Editor license
 
@@ -49,10 +49,13 @@ animation.set_animation_by_name(0, "walk", true)?;
 
 let mut renderer = SkeletonRenderer::new();
 let mut events = Vec::new();
+let mut state_events = Vec::new();
 for dt in frame_deltas {
     animation.update(dt);
     events.clear();
     animation.apply(&mut skeleton, &mut events);
+    state_events.clear();
+    animation.drain_events_into(&mut state_events);
     skeleton.update(dt); // advances skeleton time, which physics uses
     skeleton.update_world_transform(Physics::Update);
     for command in renderer.render(&skeleton) {
@@ -60,7 +63,6 @@ for dt in frame_deltas {
         // command.texture and command.blend_mode.
     }
 }
-# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ### Blending and queuing animations
@@ -91,6 +93,8 @@ for event in &events {
 }
 ```
 
+`AnimationState` also queues lifecycle and keyframe events until you drain them. Call `drain_events_into` each frame, even if you only use the keyframes from `apply`. Clear the destination first to reuse its allocation.
+
 ### Skins
 
 Switch to a skin from the editor, or build one by combining several, the way character customization usually works:
@@ -112,7 +116,7 @@ Skeletons can share one `Arc<Skin>`, so a crowd wearing the same outfit builds i
 
 ### Drawing
 
-Each `RenderCommand` is one draw call: vertex positions, UVs, packed colors and dark colors, 16-bit indices, a blend mode, and a `TextureId`. The `TextureId` is the atlas page index, so load each of `atlas.pages` as a texture and look it up by that index. Consecutive attachments that share a texture, blend mode, and colors come back merged into one command. `RenderOptions` can merge across colors and add per-vertex slot and tag streams.
+Each `RenderCommand` describes one draw call with vertex positions, UVs, packed colors and dark colors, 16-bit indices, a blend mode, and a `TextureId`. The `TextureId` is the atlas page index, so load each of `atlas.pages` as a texture and look it up by that index. Consecutive attachments with the same texture, blend mode, and colors share a command until the batch reaches the index or vertex limit. `RenderOptions` can merge across colors and add per-vertex slot and tag streams.
 
 `examples/software_render.rs` draws the commands on the CPU and writes a PNG. It's the shortest complete renderer, and a quick way to tell whether a visual bug is in the runtime or in your renderer.
 
@@ -134,7 +138,7 @@ if bounds.contains_point(mouse_x, mouse_y).is_some() {
 
 Everything the 4.3 editor exports: bones, slots, meshes and weights, all animation and timeline types, IK, transform, path, physics, and slider constraints, clipping, sequences, and events. The example rigs from Esoteric's repository load and animate the same as in `spine-cpp`, checked automatically against output from `spine-cpp` itself.
 
-It's also fast. On our game's creature rigs, a full frame (animation, posing, and building draw commands) takes about 0.5–0.6× the time `spine-cpp` needs, and once animations have played through, frames don't allocate memory.
+Run `cargo bench --bench frame` to measure animation, world transforms, and command generation separately. The allocation tests check that warmed-up frames reuse buffers across full animation loops on the sample rigs.
 
 ## Versions
 

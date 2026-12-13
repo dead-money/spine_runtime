@@ -131,6 +131,7 @@ fn bench_rig(rig: &Rig, frames: u32) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let mut renderer = SkeletonRenderer::new();
     let mut events = Vec::new();
+    let mut state_events = Vec::new();
 
     let dt = 1.0 / 60.0;
     let (mut anim_ns, mut world_ns, mut render_ns) = (0u128, 0u128, 0u128);
@@ -140,6 +141,8 @@ fn bench_rig(rig: &Rig, frames: u32) -> Result<(), String> {
         state.update(dt);
         events.clear();
         state.apply(&mut skeleton, &mut events);
+        state_events.clear();
+        state.drain_events_into(&mut state_events);
         let t1 = Instant::now();
         skeleton.update_world_transform(Physics::None);
         let t2 = Instant::now();

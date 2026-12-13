@@ -73,11 +73,14 @@
 //!
 //! let mut renderer = SkeletonRenderer::new();
 //! let mut events = Vec::new();
+//! let mut state_events = Vec::new();
 //! let dt = 1.0 / 60.0;
 //! for _frame in 0..60 {
 //!     state.update(dt);
 //!     events.clear();
 //!     state.apply(&mut skeleton, &mut events);
+//!     state_events.clear();
+//!     state.drain_events_into(&mut state_events);
 //!     skeleton.update(dt);
 //!     skeleton.update_world_transform(Physics::Update);
 //!     for command in renderer.render(&skeleton) {
