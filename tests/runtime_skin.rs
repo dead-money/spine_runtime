@@ -37,7 +37,7 @@ use std::sync::Arc;
 use spine_runtime::animation::{AnimationState, AnimationStateData};
 use spine_runtime::atlas::Atlas;
 use spine_runtime::data::{AttachmentRef, SkeletonData, Skin};
-use spine_runtime::load::{AtlasAttachmentLoader, SkeletonBinary};
+use spine_runtime::load::{AtlasAttachmentLoader, SkeletonBinary, SkeletonJson};
 use spine_runtime::render::{RenderCommand, RenderOptions, SkeletonRenderer};
 use spine_runtime::skeleton::{Physics, Skeleton};
 
@@ -251,4 +251,37 @@ fn skin_changes_and_compaction_keep_slots_valid() {
             .iter()
             .all(|s| !matches!(s.applied().attachment, Some(AttachmentRef::Owned(_))))
     );
+}
+
+#[test]
+fn slider_slots_release_owned_attachments_on_skin_change() {
+    let atlas = Atlas::parse("page.png\nsize:32,32\nitem\nbounds:0,0,32,32\n").unwrap();
+    let mut loader = AtlasAttachmentLoader::new(&atlas);
+    let json = r#"{
+        "skeleton":{"spine":"4.3.26"},
+        "bones":[{"name":"root"}],
+        "slots":[{"name":"body","bone":"root","attachment":"item"}],
+        "constraints":[{"type":"slider","name":"fade","animation":"fade"}],
+        "skins":[{"name":"default","attachments":{"body":{"item":{"width":32,"height":32}}}}],
+        "animations":{"fade":{"slots":{"body":{"alpha":[{"value":1}]}}}}
+    }"#;
+    let data = SkeletonJson::with_loader(&mut loader)
+        .read_str(json)
+        .unwrap();
+    let template = Arc::clone(&data.skins[0]);
+    let custom = copied_skin(&data, &template);
+    let mut sk = Skeleton::new(Arc::new(data));
+    sk.set_skin(Some(Arc::new(custom)));
+    sk.update_world_transform(Physics::None);
+    assert!(matches!(
+        sk.slots[0].applied().attachment,
+        Some(AttachmentRef::Owned(_))
+    ));
+
+    sk.set_skin(Some(template));
+    sk.compact_skin();
+    assert!(matches!(
+        sk.slots[0].applied().attachment,
+        Some(AttachmentRef::Data(_))
+    ));
 }

@@ -6,6 +6,15 @@ pre-1.0, any `0.x` release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- `TrackEntry::restore_track_time` resumes event and queue timing from a saved track.
+
+### Fixed
+
+- Skin changes release owned attachments from slider-constrained slots before
+  the next world transform or skin compaction.
+
 ## [0.2.2] - 2026-10-01
 
 ### Changed

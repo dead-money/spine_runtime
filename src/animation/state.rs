@@ -306,6 +306,16 @@ impl TrackEntry {
         self.next_animation_last = value;
     }
 
+    /// Restores a current entry just after it was applied at `time` seconds.
+    /// Set looping and the animation range first. The next update checks queued
+    /// transitions from this track time and skips events already played.
+    pub fn restore_track_time(&mut self, time: f32) {
+        self.track_time = time;
+        self.track_last = time;
+        self.next_track_last = time;
+        self.set_animation_last(self.animation_time());
+    }
+
     /// Whether track time has reached one full play of the animation.
     #[must_use]
     pub fn is_complete(&self) -> bool {
