@@ -29,8 +29,8 @@
 //! [`RenderCommand`]s, clipping as it goes.
 //!
 //! Adjacent slots sharing texture, blend mode, color and dark color are
-//! merged while the batch stays under 65535 indices, as spine-cpp's
-//! `batchCommands` does; [`RenderOptions::merge_colors`] drops the color
+//! merged while the batch stays under 65535 indices and its vertices fit
+//! in the `u16` index space; [`RenderOptions::merge_colors`] drops the color
 //! condition. Commands and their buffers are reused between calls, so
 //! steady-state rendering doesn't allocate.
 
@@ -278,6 +278,8 @@ fn push(
                 || last.colors.first() == Some(&draw.color)
                     && last.dark_colors.first() == Some(&draw.dark_color))
             && last.indices.len() + draw.indices.len() < 0xffff
+            // Sparse meshes can exhaust the vertex address space before the index limit.
+            && last.num_vertices() + draw.positions.len() / 2 <= usize::from(u16::MAX) + 1
     };
     if !merge {
         if *len == commands.len() {
@@ -319,5 +321,44 @@ fn push(
         cmd.slots
             .extend(std::iter::repeat_n(draw.slot, vertex_count));
         cmd.tags.extend(std::iter::repeat_n(draw.tag, vertex_count));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sparse_draws_split_at_the_u16_vertex_limit() {
+        // A small triangle list can reference only a subset of a mesh's vertices.
+        let vertices = vec![0.0; 2 * 32_768];
+        let draw = Draw {
+            positions: &vertices,
+            uvs: &vertices,
+            indices: &[0, 1, 32_767],
+            color: 0xffff_ffff,
+            dark_color: 0xff00_0000,
+            blend_mode: BlendMode::Normal,
+            texture: TextureId(0),
+            slot: 0,
+            tag: 0,
+        };
+        let mut commands = Vec::new();
+        let mut len = 0;
+        for _ in 0..3 {
+            push(
+                &mut commands,
+                &mut len,
+                true,
+                RenderOptions::default(),
+                &draw,
+            );
+        }
+        assert_eq!(len, 2);
+        assert_eq!(
+            commands[0].indices,
+            [0, 1, 32_767, 32_768, 32_769, u16::MAX]
+        );
+        assert_eq!(commands[1].indices, draw.indices);
     }
 }

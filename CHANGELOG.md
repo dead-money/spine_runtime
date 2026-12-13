@@ -6,6 +6,11 @@ pre-1.0, any `0.x` release may contain breaking changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Start a new render command before rebasing sparse meshes would overflow
+  16-bit vertex indices.
+
 ## [0.2.3] - 2026-12-13
 
 ### Added
