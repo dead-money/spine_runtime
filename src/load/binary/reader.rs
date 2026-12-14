@@ -46,13 +46,16 @@
 
 use thiserror::Error;
 
-use crate::load::AttachmentLoaderError;
-use crate::math::Color;
+use crate::{load::AttachmentLoaderError, math::Color};
 
 /// Errors produced while parsing a `.skel` file. `at` is a 0-based byte
 /// offset from the start of the buffer.
 #[derive(Debug, Error)]
 pub enum BinaryError {
+    #[error(
+        "byte {at}: invalid draw order (slot indices must increase and destinations must be unique and in range)"
+    )]
+    InvalidDrawOrder { at: usize },
     /// The buffer ended `wanted` bytes short of a value.
     #[error("unexpected end of input at byte {at} (wanted {wanted} more byte(s))")]
     UnexpectedEof { at: usize, wanted: usize },

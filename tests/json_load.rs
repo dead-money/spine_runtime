@@ -33,9 +33,11 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use spine_runtime::atlas::Atlas;
-use spine_runtime::data::SkeletonData;
-use spine_runtime::load::{AtlasAttachmentLoader, SkeletonBinary, SkeletonJson};
+use spine_runtime::{
+    atlas::Atlas,
+    data::SkeletonData,
+    load::{AtlasAttachmentLoader, SkeletonBinary, SkeletonJson},
+};
 
 /// A skin's name and its `(slot, placeholder, attachment)` entries.
 type SkinEntries = (String, Vec<(u16, String, String)>);
@@ -375,6 +377,25 @@ fn json_matches_binary_on_every_example() {
         compared += 1;
     }
     assert!(compared >= 20, "only compared {compared} JSON/binary pairs");
+}
+
+#[test]
+fn malformed_draw_order_reports_the_slot() {
+    let atlas = Atlas::default();
+    for offset in [-1, 1, 4_294_967_296_i64] {
+        let input = serde_json::json!({
+            "bones": [{"name": "root"}],
+            "slots": [{"name": "body", "bone": "root"}],
+            "animations": {"idle": {"drawOrder": [{"offsets": [
+                {"slot": "body", "offset": offset}
+            ]}]}}
+        });
+        let mut loader = AtlasAttachmentLoader::new(&atlas);
+        assert!(matches!(
+            SkeletonJson::with_loader(&mut loader).read_value(input),
+            Err(spine_runtime::load::JsonError::InvalidDrawOrder { slot }) if slot == "body"
+        ));
+    }
 }
 
 #[test]
