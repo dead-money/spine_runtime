@@ -90,6 +90,10 @@ pub enum JsonError {
     #[error("skeleton version mismatch: file reports {found:?}, runtime targets {expected:?}")]
     UnsupportedVersion { found: String, expected: String },
 
+    /// An offset is invalid or would overwrite another slot.
+    #[error("invalid draw order offset for slot {slot:?}")]
+    InvalidDrawOrder { slot: String },
+
     /// A required field is absent. `path` locates it, e.g. `slots[3].bone`.
     #[error("missing required field {path:?}")]
     MissingField { path: String },
@@ -1322,7 +1326,7 @@ impl<'loader> SkeletonJson<'loader> {
             for k in keys {
                 frames.push(get_f32(k, "time", 0.0));
                 draw_orders.push(
-                    read_draw_order(sd, k, sd.slots.len(), None)?
+                    read_draw_order(sd, k, None)?
                         .map(|o| o.into_iter().map(|i| SlotId(i as u16)).collect()),
                 );
             }
@@ -1353,7 +1357,7 @@ impl<'loader> SkeletonJson<'loader> {
             for k in keys {
                 frames.push(get_f32(k, "time", 0.0));
                 draw_orders.push(
-                    read_draw_order(sd, k, slots.len(), Some(&slots))?
+                    read_draw_order(sd, k, Some(&slots))?
                         .map(|o| o.into_iter().map(|i| i as u16).collect()),
                 );
             }
@@ -1480,48 +1484,39 @@ fn find_constraint(
 fn read_draw_order(
     sd: &SkeletonData,
     key: &Value,
-    slot_count: usize,
     folder: Option<&[SlotId]>,
 ) -> Result<Option<Vec<i32>>, JsonError> {
     let Some(changes) = key.get("offsets").and_then(Value::as_array) else {
         return Ok(None);
     };
-    let mut draw_order = vec![-1i32; slot_count];
-    let mut unchanged = vec![0i32; slot_count.saturating_sub(changes.len())];
-    let (mut original_index, mut unchanged_index) = (0i32, 0usize);
+    let slot_count = folder.map_or(sd.slots.len(), <[SlotId]>::len);
+    let mut order = crate::load::DrawOrderBuilder::new(slot_count, changes.len());
     for change in changes {
         let slot_name = get_str(change, "slot").unwrap_or("");
         let slot = find_slot(sd, slot_name, "draw order slot")?;
         let index = match folder {
-            None => slot.index() as i32,
+            None => slot.index(),
             Some(f) => f
                 .iter()
                 .position(|s| *s == slot)
                 .ok_or_else(|| JsonError::NotFound {
                     entity: "draw order folder slot",
                     name: slot_name.to_string(),
-                })? as i32,
+                })?,
         };
-        while original_index != index {
-            unchanged[unchanged_index] = original_index;
-            unchanged_index += 1;
-            original_index += 1;
-        }
-        draw_order[(original_index + get_int(change, "offset", 0)) as usize] = original_index;
-        original_index += 1;
+        let invalid = || JsonError::InvalidDrawOrder {
+            slot: slot_name.to_owned(),
+        };
+        let offset = match change.get("offset") {
+            None => 0,
+            Some(value) => value
+                .as_i64()
+                .and_then(|v| i32::try_from(v).ok())
+                .ok_or_else(invalid)?,
+        };
+        order.move_slot(index, offset).ok_or_else(invalid)?;
     }
-    while (original_index as usize) < slot_count {
-        unchanged[unchanged_index] = original_index;
-        unchanged_index += 1;
-        original_index += 1;
-    }
-    for i in (0..slot_count).rev() {
-        if draw_order[i] == -1 {
-            unchanged_index -= 1;
-            draw_order[i] = unchanged[unchanged_index];
-        }
-    }
-    Ok(Some(draw_order))
+    Ok(Some(order.finish()))
 }
 
 fn f32_array(v: Option<&Value>) -> Vec<f32> {

@@ -378,6 +378,25 @@ fn json_matches_binary_on_every_example() {
 }
 
 #[test]
+fn malformed_draw_order_reports_the_slot() {
+    let atlas = Atlas::default();
+    for offset in [-1, 1, 4_294_967_296_i64] {
+        let input = serde_json::json!({
+            "bones": [{"name": "root"}],
+            "slots": [{"name": "body", "bone": "root"}],
+            "animations": {"idle": {"drawOrder": [{"offsets": [
+                {"slot": "body", "offset": offset}
+            ]}]}}
+        });
+        let mut loader = AtlasAttachmentLoader::new(&atlas);
+        assert!(matches!(
+            SkeletonJson::with_loader(&mut loader).read_value(input),
+            Err(spine_runtime::load::JsonError::InvalidDrawOrder { slot }) if slot == "body"
+        ));
+    }
+}
+
+#[test]
 fn rejects_other_versions() {
     let atlas = Atlas::default();
     let mut loader = AtlasAttachmentLoader::new(&atlas);

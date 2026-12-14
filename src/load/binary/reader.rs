@@ -53,6 +53,9 @@ use crate::math::Color;
 /// offset from the start of the buffer.
 #[derive(Debug, Error)]
 pub enum BinaryError {
+    /// The slot is out of order or the offset has no free destination.
+    #[error("byte {at}: invalid draw order offset")]
+    InvalidDrawOrder { at: usize },
     /// The buffer ended `wanted` bytes short of a value.
     #[error("unexpected end of input at byte {at} (wanted {wanted} more byte(s))")]
     UnexpectedEof { at: usize, wanted: usize },
