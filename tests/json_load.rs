@@ -33,11 +33,9 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use spine_runtime::{
-    atlas::Atlas,
-    data::SkeletonData,
-    load::{AtlasAttachmentLoader, SkeletonBinary, SkeletonJson},
-};
+use spine_runtime::atlas::Atlas;
+use spine_runtime::data::SkeletonData;
+use spine_runtime::load::{AtlasAttachmentLoader, SkeletonBinary, SkeletonJson};
 
 /// A skin's name and its `(slot, placeholder, attachment)` entries.
 type SkinEntries = (String, Vec<(u16, String, String)>);

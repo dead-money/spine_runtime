@@ -54,24 +54,22 @@
 use serde_json::Value;
 use thiserror::Error;
 
-use crate::{
-    animation::{BEZIER_SIZE, compute_bezier_samples},
-    data::attachment::{Attachment, Sequence, VertexData},
-};
+use crate::animation::{BEZIER_SIZE, compute_bezier_samples};
+use crate::data::attachment::{Attachment, Sequence, VertexData};
 use std::sync::Arc;
 
-use crate::{
-    data::{
-        Animation, AnimationEvent, AnimationId, AttachmentId, AttachmentRef, BlendMode, BoneData,
-        BoneId, ConstraintData, ConstraintId, CurveFrames, EventData, EventId, FromProperty,
-        IkConstraintData, Inherit, PathConstraintData, PhysicsConstraintData, PhysicsProperty,
-        PositionMode, RotateMode, ScaleYMode, SkeletonData, Skin, SkinId, SliderData,
-        SliderProperty, SlotData, SlotId, SpacingMode, Timeline, ToProperty,
-        TransformConstraintData, TransformProperty,
-    },
-    load::{AttachmentLoader, AttachmentLoaderError, binary::timeline_duration},
-    math::Color,
+use crate::data::{
+    Animation, AnimationEvent, AnimationId, AttachmentId, AttachmentRef, BlendMode, BoneData,
+    BoneId, ConstraintData, ConstraintId, CurveFrames, EventData, EventId, FromProperty,
+    IkConstraintData, Inherit, PathConstraintData, PhysicsConstraintData, PhysicsProperty,
+    PositionMode, RotateMode, ScaleYMode, SkeletonData, Skin, SkinId, SliderData, SliderProperty,
+    SlotData, SlotId, SpacingMode, Timeline, ToProperty, TransformConstraintData,
+    TransformProperty,
 };
+use crate::load::AttachmentLoader;
+use crate::load::AttachmentLoaderError;
+use crate::load::binary::timeline_duration;
+use crate::math::Color;
 
 /// Spine version this loader accepts. A non-empty `skeleton.spine` field must
 /// start with it.

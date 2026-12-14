@@ -46,7 +46,8 @@
 
 use thiserror::Error;
 
-use crate::{load::AttachmentLoaderError, math::Color};
+use crate::load::AttachmentLoaderError;
+use crate::math::Color;
 
 /// Errors produced while parsing a `.skel` file. `at` is a 0-based byte
 /// offset from the start of the buffer.

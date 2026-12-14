@@ -42,23 +42,19 @@
     clippy::missing_panics_doc
 )]
 
-use crate::{
-    animation::{BEZIER_SIZE, compute_bezier_samples},
-    data::attachment::{Attachment, Sequence, VertexData},
-};
+use crate::animation::{BEZIER_SIZE, compute_bezier_samples};
+use crate::data::attachment::{Attachment, Sequence, VertexData};
 use std::sync::Arc;
 
-use crate::{
-    data::{
-        Animation, AnimationEvent, AnimationId, AttachmentId, AttachmentRef, BlendMode, BoneData,
-        BoneId, ConstraintData, ConstraintId, CurveFrames, EventData, EventId, FromProperty,
-        IkConstraintData, Inherit, PathConstraintData, PhysicsConstraintData, PhysicsProperty,
-        PositionMode, RotateMode, ScaleYMode, SkeletonData, Skin, SkinId, SliderData,
-        SliderProperty, SlotData, SlotId, SpacingMode, Timeline, ToProperty,
-        TransformConstraintData, TransformProperty,
-    },
-    load::AttachmentLoader,
+use crate::data::{
+    Animation, AnimationEvent, AnimationId, AttachmentId, AttachmentRef, BlendMode, BoneData,
+    BoneId, ConstraintData, ConstraintId, CurveFrames, EventData, EventId, FromProperty,
+    IkConstraintData, Inherit, PathConstraintData, PhysicsConstraintData, PhysicsProperty,
+    PositionMode, RotateMode, ScaleYMode, SkeletonData, Skin, SkinId, SliderData, SliderProperty,
+    SlotData, SlotId, SpacingMode, Timeline, ToProperty, TransformConstraintData,
+    TransformProperty,
 };
+use crate::load::AttachmentLoader;
 
 use super::reader::{BinaryError, BinaryReader};
 
