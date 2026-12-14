@@ -1509,11 +1509,12 @@ fn read_draw_order(
     }
     let mut order = crate::load::DrawOrderBuilder::new(slot_count, change_count);
     for _ in 0..change_count {
+        let at = r.position();
         let slot_idx = r.read_uvarint()?;
         let shift = r.read_varint(true)?;
         order
             .move_slot(slot_idx, shift)
-            .ok_or(BinaryError::InvalidDrawOrder { at: r.position() })?;
+            .ok_or(BinaryError::InvalidDrawOrder { at })?;
     }
     Ok(Some(order.finish()))
 }
@@ -1525,6 +1526,7 @@ fn draw_order_checks_signed_offsets_and_duplicate_destinations() {
         read(&[1, 2, 0xff, 0xff, 0xff, 0xff, 0x0f]).unwrap(),
         Some(vec![0, 2, 1])
     );
+    assert_eq!(read(&[1, 0, 2]).unwrap(), Some(vec![1, 2, 0]));
     for invalid in [
         &[1, 0, 0xff, 0xff, 0xff, 0xff, 0x0f][..],
         &[2, 0, 1, 1, 0],
